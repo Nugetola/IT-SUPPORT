@@ -1,0 +1,114 @@
+# Git Ignore File
+
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDE and Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+*~
+.DS_Store
+Thumbs.db
+*.sublime-project
+*.sublime-workspace
+.vim
+
+# Build outputs
+build/
+dist/
+out/
+*.tsbuildinfo
+
+# Testing
+coverage/
+.nyc_output/
+
+# Logs
+logs/
+*.log
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Optional npm cache directory
+.npm
+
+# Optional eslint cache
+.eslintcache
+
+# Optional REPL history
+.node_repl_history
+
+# Output of 'npm pack'
+*.tgz
+
+# dotenv environment variable files
+.env*.local
+
+# macOS files
+.DS_Store
+.AppleDouble
+.LSOverride
+*.local
+
+# Production files
+/build
+/dist
+
+# Temporary files
+*.tmp
+tmp/
+temp/
+
+# Database backups
+*.sql.bak
+*.sql.gz
+
+# Uploaded files (backend specific)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Secret files
+secrets/
+*.pem
+*.key
+
+# IDEs
+.vscode/
+.idea/
+*.sublime-*
+*.iml
+
+# OS Files
+.DS_Store
+Thumbs.db
+.windows-build-tools
+
+# Testing
+coverage/
+.nyc_output/
+
+# yarn
+yarn-error.log
+
+# misc
+.cache/
+dist/
