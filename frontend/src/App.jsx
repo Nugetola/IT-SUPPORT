@@ -7,11 +7,13 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import HomeRoute from './components/HomeRoute';
 import Layout from './layouts/Layout';
 
 // Pages
 import AuthPage from './pages/AuthPage';
 import Dashboard from './pages/Dashboard';
+import RequestPage from './pages/RequestPage';
 import TicketsPage from './pages/TicketsPage';
 import TicketDetails from './pages/TicketDetails';
 import UsersPage from './pages/UsersPage';
@@ -116,8 +118,17 @@ function App() {
                         }
                     />
 
-                    {/* Default Route */}
-                    <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                    {/* Home / Public Routes */}
+                    <Route path="/" element={<HomeRoute />} />
+                    <Route path="/request_page" element={<RequestPage />} />
+                    <Route path="/support_queue" element={
+                        <ProtectedRoute>
+                            <Layout>
+                                <Dashboard />
+                            </Layout>
+                        </ProtectedRoute>
+                    } />
+
                     <Route path="/unauthorized" element={<div className="flex min-h-screen items-center justify-center text-xl font-semibold text-slate-700">Unauthorized access</div>} />
                 </Routes>
             </AuthProvider>

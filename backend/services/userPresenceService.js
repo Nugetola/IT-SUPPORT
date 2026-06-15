@@ -19,6 +19,7 @@ const toPresencePayload = (u) => {
         status: u.status,
         agent_type: u.agent_type,
         department_id: u.department_id,
+        department_name: u.department_name,
         phone: u.phone,
         presence
     };

@@ -72,7 +72,6 @@ export const AuthProvider = ({ children }) => {
         setError(null);
         try {
             const payload = await authService.register(userData);
-            setUser(payload.user);
             return payload;
         } catch (err) {
             const errorMessage = err.response?.data?.error?.message || err.response?.data?.message || 'Registration failed';

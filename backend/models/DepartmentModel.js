@@ -3,6 +3,10 @@
 // ============================================================
 
 const pool = require('../config/database');
+const isBranchName = (name) => {
+    const normalized = (name || '').trim().toUpperCase();
+    return normalized.endsWith('BRANCH') || normalized === 'CHALCHALI' || normalized === 'HEAD OFFICE';
+};
 
 class DepartmentModel {
     /**
@@ -47,6 +51,24 @@ class DepartmentModel {
 
         const result = await pool.query(query);
         return result.rows;
+    }
+
+    static async findBranches(includeInactive = false) {
+        let query = `
+            SELECT *
+            FROM departments
+            WHERE (name ~* 'BRANCH$'
+               OR UPPER(TRIM(name)) IN ('CHALCHALI', 'HEAD OFFICE'))
+        `;
+
+        if (!includeInactive) {
+            query += " AND status = 'active'";
+        }
+
+        query += ' ORDER BY name ASC';
+
+        const result = await pool.query(query);
+        return result.rows.filter((department) => isBranchName(department.name));
     }
 
     /**

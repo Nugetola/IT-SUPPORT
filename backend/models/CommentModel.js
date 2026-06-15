@@ -2,7 +2,10 @@
 // Comment Model - Database Operations
 // ============================================================
 
+const path = require('path');
 const pool = require('../config/database');
+
+const uploadsRoot = path.join(__dirname, '../', process.env.UPLOAD_FOLDER || 'uploads');
 
 class CommentModel {
     /**
@@ -150,6 +153,31 @@ class CommentModel {
 // ============================================================
 
 class AttachmentModel {
+    static toPublicFileUrl(filePath) {
+        if (!filePath) {
+            return null;
+        }
+
+        const relativePath = path.relative(uploadsRoot, filePath);
+        if (!relativePath || relativePath.startsWith('..')) {
+            return null;
+        }
+
+        return `/uploads/${relativePath.replace(/\\/g, '/')}`;
+    }
+
+    static normalizeAttachmentRow(row) {
+        if (!row) {
+            return null;
+        }
+
+        return {
+            ...row,
+            file_url: this.toPublicFileUrl(row.file_path),
+            is_image: Boolean(row.mime_type && row.mime_type.startsWith('image/'))
+        };
+    }
+
     /**
      * Create a new attachment
      */
@@ -173,7 +201,7 @@ class AttachmentModel {
                 uploaded_by_id, created_at
             )
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP)
-            RETURNING id, ticket_id, file_name, file_path, created_at
+            RETURNING id
         `;
 
         const result = await pool.query(query, [
@@ -188,7 +216,7 @@ class AttachmentModel {
             uploadedById
         ]);
 
-        return result.rows[0];
+        return this.findDisplayById(result.rows[0].id);
     }
 
     /**
@@ -198,7 +226,7 @@ class AttachmentModel {
         const query = `
             SELECT 
                 a.id, a.file_name, a.file_path, a.file_size,
-                a.mime_type, a.created_at,
+                a.file_type, a.mime_type, a.uploaded_by_id, a.created_at,
                 u.first_name, u.last_name
             FROM attachments a
             JOIN users u ON a.uploaded_by_id = u.id
@@ -207,7 +235,22 @@ class AttachmentModel {
         `;
 
         const result = await pool.query(query, [ticketId]);
-        return result.rows;
+        return result.rows.map((row) => this.normalizeAttachmentRow(row));
+    }
+
+    static async findDisplayById(id) {
+        const query = `
+            SELECT 
+                a.id, a.ticket_id, a.comment_id, a.user_id, a.file_name, a.file_path,
+                a.file_size, a.file_type, a.mime_type, a.uploaded_by_id, a.created_at,
+                u.first_name, u.last_name
+            FROM attachments a
+            JOIN users u ON a.uploaded_by_id = u.id
+            WHERE a.id = $1
+        `;
+
+        const result = await pool.query(query, [id]);
+        return this.normalizeAttachmentRow(result.rows[0] || null);
     }
 
     /**

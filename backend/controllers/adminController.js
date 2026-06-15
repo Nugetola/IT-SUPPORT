@@ -403,14 +403,20 @@ exports.getSystemReports = async (req, res, next) => {
         const values = [];
 
         if (startDate && endDate) {
-            dateFilter = ` WHERE t.created_at BETWEEN $1 AND $2`;
+            dateFilter = `
+                WHERE t.created_at >= $1::date
+                AND t.created_at < ($2::date + INTERVAL '1 day')
+            `;
             values.push(startDate, endDate);
         }
 
-        const query = `
+        const summaryQuery = `
             SELECT 
                 COUNT(*) as total_tickets,
+                COUNT(CASE WHEN t.status = 'open' THEN 1 END) as open_tickets,
+                COUNT(CASE WHEN t.status = 'in_progress' THEN 1 END) as in_progress_tickets,
                 COUNT(CASE WHEN t.status = 'resolved' THEN 1 END) as resolved_tickets,
+                COUNT(CASE WHEN t.status = 'closed' THEN 1 END) as closed_tickets,
                 COUNT(CASE WHEN t.priority = 'urgent' THEN 1 END) as urgent_tickets,
                 COUNT(CASE WHEN t.priority = 'high' THEN 1 END) as high_priority_tickets,
                 ROUND(AVG(EXTRACT(DAY FROM (t.updated_at - t.created_at)))::numeric, 2) as avg_resolution_days
@@ -418,12 +424,48 @@ exports.getSystemReports = async (req, res, next) => {
             ${dateFilter}
         `;
 
-        const result = await pool.query(query, values);
-        const report = result.rows[0];
+        const ticketsQuery = `
+            SELECT
+                t.id,
+                t.ticket_number,
+                t.title,
+                t.description,
+                c.name AS category,
+                COALESCE(d.name, 'Not assigned') AS department,
+                t.priority,
+                t.status,
+                CONCAT(uc.first_name, ' ', uc.last_name) AS customer_name,
+                COALESCE(CONCAT(ua.first_name, ' ', ua.last_name), 'Unassigned') AS assigned_agent_name,
+                t.resolution_notes,
+                t.created_at,
+                t.updated_at
+            FROM tickets t
+            JOIN categories c ON c.id = t.category_id
+            JOIN users uc ON uc.id = t.customer_id
+            LEFT JOIN users ua ON ua.id = t.assigned_agent_id
+            LEFT JOIN departments d ON d.id = t.department_id
+            ${dateFilter}
+            ORDER BY t.created_at DESC
+        `;
+
+        const [summaryResult, ticketsResult] = await Promise.all([
+            pool.query(summaryQuery, values),
+            pool.query(ticketsQuery, values)
+        ]);
+
+        const report = summaryResult.rows[0];
 
         res.json({
             success: true,
-            data: report
+            data: {
+                generatedAt: new Date().toISOString(),
+                filters: {
+                    startDate: startDate || null,
+                    endDate: endDate || null
+                },
+                summary: report,
+                tickets: ticketsResult.rows
+            }
         });
     } catch (error) {
         next(error);

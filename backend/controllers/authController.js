@@ -3,29 +3,58 @@
 // ============================================================
 
 const UserModel = require('../models/UserModel');
+const NotificationModel = require('../models/NotificationModel');
+const { DepartmentModel } = require('../models/DepartmentModel');
 const {
     comparePasswords,
     generateTokenPair,
     generateResetToken
 } = require('../utils/authUtils');
 const { sendPasswordResetEmail } = require('../utils/emailService');
-const { validateEmail, validatePassword, sanitizeInput } = require('../utils/validators');
+const { validateEmail, validatePassword, validatePhone, sanitizeInput } = require('../utils/validators');
 const {
     ValidationError,
     NotFoundError,
     UnauthorizedError,
     ConflictError
 } = require('../utils/errorHandler');
+const isBranchDepartment = (department) => {
+    const normalized = (department?.name || '').trim().toUpperCase();
+    return normalized.endsWith('BRANCH') || normalized === 'CHALCHALI';
+};
+
+const splitFullName = (fullName) => {
+    const normalized = sanitizeInput(fullName || '').replace(/\s+/g, ' ').trim();
+    const parts = normalized.split(' ').filter(Boolean);
+
+    if (parts.length < 2) {
+        throw new ValidationError('Please enter your full name');
+    }
+
+    return {
+        firstName: parts.shift(),
+        lastName: parts.join(' ')
+    };
+};
 
 /**
  * Register new user
  */
 exports.register = async (req, res, next) => {
     try {
-        const { firstName, lastName, email, password, confirmPassword, departmentId, phone } = req.body;
+        const {
+            fullName,
+            firstName,
+            lastName,
+            email,
+            password,
+            confirmPassword,
+            departmentId,
+            phone
+        } = req.body;
 
         // Validation
-        if (!firstName || !lastName || !email || !password) {
+        if ((!fullName && (!firstName || !lastName)) || !email || !password || !departmentId || !phone) {
             throw new ValidationError('All fields are required');
         }
 
@@ -42,41 +71,56 @@ exports.register = async (req, res, next) => {
             throw new ValidationError(passwordValidation.errors.join(', '));
         }
 
+        if (!validatePhone(phone)) {
+            throw new ValidationError('Invalid phone number');
+        }
+
+        const department = await DepartmentModel.findById(departmentId);
+        if (!department || department.status !== 'active' || !isBranchDepartment(department)) {
+            throw new ValidationError('Please select a valid branch');
+        }
+
+        const parsedName = fullName
+            ? splitFullName(fullName)
+            : {
+                firstName: sanitizeInput(firstName),
+                lastName: sanitizeInput(lastName)
+            };
+
         // Check if user already exists
-        const existingUser = await UserModel.findByEmail(email);
+        const existingUser = await UserModel.findByEmail(email.toLowerCase(), { includeInactive: true });
         if (existingUser) {
             throw new ConflictError('Email already registered');
         }
 
         // Create user
         const newUser = await UserModel.create({
-            firstName: sanitizeInput(firstName),
-            lastName: sanitizeInput(lastName),
+            firstName: parsedName.firstName,
+            lastName: parsedName.lastName,
             email: email.toLowerCase(),
             password,
             role: 'customer',
             departmentId,
-            phone
+            phone: sanitizeInput(phone),
+            status: 'inactive'
         });
 
-        // Generate tokens
-        const { accessToken, refreshToken } = generateTokenPair(newUser);
+        await NotificationModel.notifyAdmins(
+            'New account approval needed',
+            `${newUser.first_name} ${newUser.last_name} requested customer access for ${department.name}.`,
+            'user_approval_required'
+        );
 
         res.status(201).json({
             success: true,
-            message: 'User registered successfully',
+            message: 'Signup submitted successfully. An admin must approve your account before you can sign in.',
             data: {
-                user: {
-                    id: newUser.id,
-                    firstName: newUser.first_name,
-                    lastName: newUser.last_name,
-                    email: newUser.email,
-                    role: newUser.role
-                },
-                tokens: {
-                    accessToken,
-                    refreshToken
-                }
+                id: newUser.id,
+                firstName: newUser.first_name,
+                lastName: newUser.last_name,
+                email: newUser.email,
+                role: newUser.role,
+                status: newUser.status
             }
         });
     } catch (error) {
@@ -120,6 +164,14 @@ exports.login = async (req, res, next) => {
         }
 
         // Check account status
+        if (user.status === 'inactive') {
+            throw new UnauthorizedError('Your account is waiting for admin approval');
+        }
+
+        if (user.status === 'suspended') {
+            throw new UnauthorizedError('Your account has been suspended');
+        }
+
         if (user.status !== 'active') {
             throw new UnauthorizedError('Account is not active');
         }
@@ -175,6 +227,24 @@ exports.forgotPassword = async (req, res, next) => {
         res.json({
             success: true,
             message: 'If that email exists in our system, a reset link has been sent'
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * Get public registration options
+ */
+exports.getRegistrationOptions = async (req, res, next) => {
+    try {
+        const departments = await DepartmentModel.findBranches(false);
+
+        res.json({
+            success: true,
+            data: {
+                departments
+            }
         });
     } catch (error) {
         next(error);

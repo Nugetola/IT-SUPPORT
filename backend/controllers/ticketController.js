@@ -1,7 +1,9 @@
+const crypto = require('crypto');
 const TicketModel = require('../models/TicketModel');
 const { CommentModel, AttachmentModel } = require('../models/CommentModel');
 const NotificationModel = require('../models/NotificationModel');
 const UserModel = require('../models/UserModel');
+const { DepartmentModel, CategoryModel } = require('../models/DepartmentModel');
 const {
     sendTicketCreatedEmail,
     sendStatusUpdateEmail,
@@ -15,6 +17,113 @@ const {
     NotFoundError,
     ForbiddenError
 } = require('../utils/errorHandler');
+
+const normalizeCategoryName = (value) => (value || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const normalizeIssueGroup = (value) => (value || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const hardwareNetworkingCategories = new Set([
+    'desktop / laptop issues',
+    'printer & scanner problems',
+    'monitor / display issues',
+    'keyboard, mouse & peripherals',
+    'server hardware failures',
+    'office telephone issues',
+    'internet / wifi not working',
+    'vpn access issues',
+    'network drive / file share problems',
+    'firewall & security appliances',
+    'switch / router failures',
+    'software installation / uninstallation',
+    'application crashes / errors',
+    'os issues (windows / macos / linux)',
+    'os issues (windows/macos/linux)',
+    'software licensing',
+    'updates & patches',
+    // Legacy aliases already present in the project
+    'hardware issue',
+    'printer issues',
+    'network issue',
+    'vpn issues'
+]);
+
+const softwareSystemCategories = new Set([
+    'endorsement processing issues',
+    'policy creation / configuration',
+    'database issues (errors, queries, access, corruption)',
+    'database errors or access issues',
+    'system integration issues',
+    'system integration failures',
+    'backend / api failures',
+    'reporting & data export issues',
+    'core business application issues',
+    // Legacy aliases already present in the project
+    'software issue',
+    'system access',
+    'email support'
+]);
+
+const getAgentTypeForCategory = (categoryName, issueGroup) => {
+    const normalizedGroup = normalizeIssueGroup(issueGroup);
+
+    if (['hw', 'sw', 'net', 'hardware', 'software & os', 'software and os', 'network & connectivity', 'network and connectivity'].includes(normalizedGroup)) {
+        return 'Hardware/Networking';
+    }
+
+    if (['sys', 'system & policy', 'system and policy'].includes(normalizedGroup)) {
+        return 'Software/System';
+    }
+
+    const normalizedCategory = normalizeCategoryName(categoryName);
+
+    if (hardwareNetworkingCategories.has(normalizedCategory)) {
+        return 'Hardware/Networking';
+    }
+
+    if (softwareSystemCategories.has(normalizedCategory)) {
+        return 'Software/System';
+    }
+
+    return 'Software/System';
+};
+
+const pickAutoAssignmentAgent = async (ticket, agents, targetAgentType) => {
+    if (!agents.length) {
+        return null;
+    }
+
+    const assignmentLoad = await TicketModel.getAssignmentLoad(
+        agents.map((agent) => Number(agent.id))
+    );
+
+    const rankedAgents = agents
+        .map((agent, index) => {
+            const score = [
+                agent.agent_type === targetAgentType ? 3 : 0,
+                ticket.department_id && Number(agent.department_id) === Number(ticket.department_id) ? 1 : 0
+            ].reduce((total, value) => total + value, 0);
+
+            return {
+                agent,
+                index,
+                score,
+                load: assignmentLoad.get(Number(agent.id)) || 0
+            };
+        })
+        .sort((left, right) => (
+            right.score - left.score ||
+            left.load - right.load ||
+            left.index - right.index
+        ));
+
+    return rankedAgents[0]?.agent || null;
+};
 
 const canAccessTicket = (user, ticket) => {
     if (user.role === 'admin') {
@@ -35,6 +144,72 @@ const canAccessTicket = (user, ticket) => {
     return false;
 };
 
+const normalizeLookupValue = (value) => (value || '').toString().trim().toLowerCase();
+
+const findCategoryId = async (categoryName) => {
+    const normalized = normalizeLookupValue(categoryName);
+
+    const categoryMap = new Map([
+        ['hardware issue', 'Hardware Issue'],
+        ['software issue', 'Software Issue'],
+        ['network / connectivity', 'Network Issue'],
+        ['network issue', 'Network Issue'],
+        ['email / communication', 'Email Support'],
+        ['email support', 'Email Support'],
+        ['printer / peripheral', 'Printer Issues'],
+        ['printer issues', 'Printer Issues'],
+        ['account / access', 'System Access'],
+        ['system access', 'System Access'],
+        ['other', 'Other'],
+        ['vpn issues', 'VPN Issues'],
+        ['vpn issue', 'VPN Issues']
+    ]);
+
+    const lookupName = categoryMap.get(normalized) || categoryName;
+    const categories = await CategoryModel.findAll(true);
+    const matched = categories.find((category) => normalizeLookupValue(category.name) === normalizeLookupValue(lookupName));
+    return matched ? matched.id : null;
+};
+
+const findDepartmentId = async (branchName, officeDepartment) => {
+    const normalizedBranch = normalizeLookupValue(branchName);
+    const normalizedDept = normalizeLookupValue(officeDepartment);
+
+    if (normalizedBranch === 'head office branch' && officeDepartment) {
+        const department = await DepartmentModel.findAll(true);
+        const matched = department.find((dept) => normalizeLookupValue(dept.name) === normalizedDept);
+        return matched ? matched.id : null;
+    }
+
+    const departments = await DepartmentModel.findAll(true);
+    const matchedBranch = departments.find((dept) => normalizeLookupValue(dept.name) === normalizedBranch);
+    return matchedBranch ? matchedBranch.id : null;
+};
+
+const getOrCreateCustomer = async ({ fullName, email, phone, departmentId }) => {
+    const normalizedEmail = email.toString().trim().toLowerCase();
+    let user = await UserModel.findByEmail(normalizedEmail, { includeInactive: true });
+
+    if (!user) {
+        const [firstName, ...rest] = fullName.trim().split(' ');
+        const lastName = rest.length ? rest.join(' ') : 'Customer';
+        const password = crypto.randomBytes(12).toString('hex');
+
+        user = await UserModel.create({
+            firstName: firstName || 'Guest',
+            lastName,
+            email: normalizedEmail,
+            password,
+            role: 'customer',
+            departmentId,
+            phone: phone || null,
+            status: 'active'
+        });
+    }
+
+    return user;
+};
+
 const createAndEmitNotification = async ({ userId, ticketId, title, message, notificationType }) => {
     const notification = await NotificationModel.create({
         userId,
@@ -48,15 +223,104 @@ const createAndEmitNotification = async ({ userId, ticketId, title, message, not
     return notification;
 };
 
+exports.createPublicTicket = async (req, res, next) => {
+    try {
+        const {
+            fullName,
+            email,
+            phone,
+            branch,
+            department,
+            title,
+            category,
+            description,
+            priority = 'medium'
+        } = req.body;
+
+        if (!fullName || !email || !branch || !title || !description || !category) {
+            throw new ValidationError('Full name, email, branch, title, description, and category are required');
+        }
+
+        const departmentId = await findDepartmentId(branch, department);
+        const categoryId = await findCategoryId(category);
+
+        if (!categoryId) {
+            throw new ValidationError('Invalid category selected');
+        }
+
+        const customer = await getOrCreateCustomer({
+            fullName,
+            email,
+            phone,
+            departmentId
+        });
+
+        let ticket = await TicketModel.create({
+            title: sanitizeInput(title),
+            description: sanitizeInput(description),
+            categoryId,
+            priority,
+            customerId: customer.id,
+            departmentId
+        });
+
+        const attachments = [];
+        if (Array.isArray(req.files) && req.files.length) {
+            for (const file of req.files) {
+                const attachment = await AttachmentModel.create({
+                    ticketId: ticket.id,
+                    userId: customer.id,
+                    fileName: file.originalname,
+                    filePath: file.path,
+                    fileSize: file.size,
+                    fileType: file.originalname.split('.').pop(),
+                    mimeType: file.mimetype,
+                    uploadedById: customer.id
+                });
+                attachments.push(attachment);
+            }
+        }
+
+        await logActivity({
+            userId: customer.id,
+            action: 'ticket_created',
+            entityType: 'ticket',
+            entityId: ticket.id,
+            newValues: { title: ticket.title, status: ticket.status },
+            ipAddress: req.ip,
+            userAgent: req.get('user-agent')
+        });
+
+        emitToTicket(ticket.id, 'ticket:updated', { type: 'ticket_created', ticket });
+
+        try {
+            await sendTicketCreatedEmail(customer.email, ticket);
+        } catch (emailError) {
+            console.error('Failed to send ticket creation email:', emailError.message);
+        }
+
+        res.status(201).json({
+            success: true,
+            message: 'Ticket created successfully',
+            data: {
+                ...ticket,
+                attachments
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 exports.createTicket = async (req, res, next) => {
     try {
-        const { title, description, categoryId, priority = 'medium', departmentId } = req.body;
+        const { title, description, categoryId, priority = 'medium', departmentId, issueType, issueGroup } = req.body;
 
         if (!title || !description || !categoryId) {
             throw new ValidationError('Title, description, and category are required');
         }
 
-        const ticket = await TicketModel.create({
+        let ticket = await TicketModel.create({
             title: sanitizeInput(title),
             description: sanitizeInput(description),
             categoryId,
@@ -100,55 +364,99 @@ exports.createTicket = async (req, res, next) => {
             notificationType: 'ticket_created'
         });
 
-        // Route the new ticket to the correct support agent pool based on category.
-        // - Hardware/Networking: Network/Hardware-related categories (e.g., Network Issue, Hardware Issue, Printer Issues)
-        // - Software/System: Software-related categories (e.g., Software Issue, Email Support, System Access, VPN Issues)
-        if (ticket.department_id) {
-            const agents = await UserModel.findAllAgents();
+        const agents = await UserModel.findAllAgents();
+        const categoryName = issueType || ticket.category || ticket.category_name;
+        const targetAgentType = getAgentTypeForCategory(categoryName, issueGroup);
+        const selectedAgent = await pickAutoAssignmentAgent(ticket, agents, targetAgentType);
 
-            const categoryToAgentType = {
-                // Hardware / Networking
-                2: 'Hardware/Networking', // Hardware Issue
-                3: 'Hardware/Networking', // Network Issue
-                7: 'Hardware/Networking', // Printer Issues
+        if (selectedAgent) {
+            ticket = await TicketModel.assignToAgent(ticket.id, selectedAgent.id);
+            const routedQueueLabel = selectedAgent.agent_type || targetAgentType;
 
-                // Software / System
-                1: 'Software/System', // Software Issue
-                4: 'Software/System', // System Access
-                5: 'Software/System', // Email Support
-                6: 'Software/System', // VPN Issues
+            await logActivity({
+                userId: req.user.id,
+                action: 'ticket_auto_assigned',
+                entityType: 'ticket',
+                entityId: ticket.id,
+                oldValues: { assigned_agent_id: null, status: 'open' },
+                newValues: {
+                    assigned_agent_id: Number(selectedAgent.id),
+                    status: ticket.status
+                },
+                ipAddress: req.ip,
+                userAgent: req.get('user-agent')
+            });
 
-                // Fallback
-                8: 'Software/System' // Other
-            };
+            await createAndEmitNotification({
+                userId: selectedAgent.id,
+                ticketId: ticket.id,
+                title: 'Ticket assigned',
+                message: `${ticket.ticket_number} has been routed to your ${routedQueueLabel} queue.`,
+                notificationType: 'ticket_assigned'
+            });
 
-            const targetAgentType = categoryToAgentType[Number(ticket.category_id)] || 'Software/System';
+            await createAndEmitNotification({
+                userId: ticket.customer_id,
+                ticketId: ticket.id,
+                title: 'Agent assigned',
+                message: `${ticket.assigned_agent_name || 'A support agent'} has been assigned to ${ticket.ticket_number}.`,
+                notificationType: 'ticket_assigned'
+            });
 
-            await Promise.all(
-                agents
-                    .filter(
-                        (agent) =>
-                            Number(agent.department_id) === Number(ticket.department_id) &&
-                            agent.agent_type === targetAgentType
-                    )
-                    .map((agent) => createAndEmitNotification({
-                        userId: agent.id,
-                        ticketId: ticket.id,
-                        title: 'New department ticket',
-                        message: `${ticket.ticket_number} is waiting in your ${targetAgentType} queue.`,
-                        notificationType: 'ticket_queue'
-                    }))
-            );
+            try {
+                await sendTicketAssignedEmail(selectedAgent.email, ticket, ticket.customer_name);
+            } catch (emailError) {
+                console.error('Failed to send assignment email:', emailError.message);
+            }
         }
 
 
-        emitToTicket(ticket.id, 'ticket:updated', { type: 'ticket_created', ticket });
+       emitToTicket(ticket.id, 'ticket:updated', { type: 'ticket_created', ticket });
 
         try {
-            await sendTicketCreatedEmail(req.user.email, ticket);
+            await sendTicketCreatedEmail(customer.email, ticket);
         } catch (emailError) {
             console.error('Failed to send ticket creation email:', emailError.message);
         }
+
+        // ===== AUTO-ASSIGNMENT =====
+        try {
+            const agents = await UserModel.findAllAgents();
+            const targetAgentType = getAgentTypeForCategory(category, null);
+            const selectedAgent = await pickAutoAssignmentAgent(ticket, agents, targetAgentType);
+
+            if (selectedAgent) {
+                ticket = await TicketModel.assignToAgent(ticket.id, selectedAgent.id);
+
+                await logActivity({
+                    userId: customer.id,
+                    action: 'ticket_auto_assigned',
+                    entityType: 'ticket',
+                    entityId: ticket.id,
+                    oldValues: { assigned_agent_id: null },
+                    newValues: { assigned_agent_id: Number(selectedAgent.id) },
+                    ipAddress: req.ip,
+                    userAgent: req.get('user-agent')
+                });
+
+                await createAndEmitNotification({
+                    userId: selectedAgent.id,
+                    ticketId: ticket.id,
+                    title: 'New ticket assigned',
+                    message: `${ticket.ticket_number} has been routed to your queue.`,
+                    notificationType: 'ticket_assigned'
+                });
+
+                try {
+                    await sendTicketAssignedEmail(selectedAgent.email, ticket, fullName);
+                } catch (emailError) {
+                    console.error('Failed to send assignment email:', emailError.message);
+                }
+            }
+        } catch (assignError) {
+            console.error('Auto-assignment failed:', assignError.message);
+        }
+        // ===== END AUTO-ASSIGNMENT =====
 
         res.status(201).json({
             success: true,

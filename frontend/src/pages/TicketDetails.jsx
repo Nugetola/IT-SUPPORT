@@ -4,18 +4,36 @@ import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 import ticketService from '../services/ticketService';
 import commentService from '../services/commentService';
-import metaService from '../services/metaService';
 import { connectSocket, getSocket } from '../services/socket';
 import useAuth from '../hooks/useAuth';
 import Loader from '../components/Loader';
 import StatusBadge from '../components/StatusBadge';
 import PriorityBadge from '../components/PriorityBadge';
 
+const API_ORIGIN = (() => {
+    try {
+        return new URL(process.env.REACT_APP_API_URL || 'http://localhost:5000/api/v1').origin;
+    } catch (error) {
+        return window.location.origin;
+    }
+})();
+
+const getAttachmentUrl = (attachment) => {
+    if (!attachment?.file_url) {
+        return null;
+    }
+
+    if (attachment.file_url.startsWith('http://') || attachment.file_url.startsWith('https://')) {
+        return attachment.file_url;
+    }
+
+    return `${API_ORIGIN}${attachment.file_url}`;
+};
+
 const TicketDetails = () => {
     const { ticketId } = useParams();
     const { user } = useAuth();
     const [ticket, setTicket] = useState(null);
-    const [meta, setMeta] = useState({ agents: [] });
     const [commentText, setCommentText] = useState('');
     const [typing, setTyping] = useState([]);
     const [attachment, setAttachment] = useState(null);
@@ -26,12 +44,8 @@ const TicketDetails = () => {
     const loadTicket = async () => {
         setLoading(true);
         try {
-            const [ticketResponse, metaResponse] = await Promise.all([
-                ticketService.getTicket(ticketId),
-                metaService.getMeta()
-            ]);
+            const ticketResponse = await ticketService.getTicket(ticketId);
             setTicket(ticketResponse.data);
-            setMeta(metaResponse.data);
         } catch (error) {
             toast.error('Unable to load ticket details');
         } finally {
@@ -120,20 +134,6 @@ const TicketDetails = () => {
         }
     };
 
-    const handleAssign = async (agentId) => {
-        if (!agentId) {
-            return;
-        }
-
-        try {
-            const response = await ticketService.assignTicket(ticketId, agentId);
-            setTicket((current) => ({ ...current, ...response.data }));
-            toast.success('Ticket assigned');
-        } catch (error) {
-            toast.error('Unable to assign ticket');
-        }
-    };
-
     const handleAccept = async () => {
         try {
             const response = await ticketService.acceptTicket(ticketId);
@@ -195,7 +195,7 @@ const TicketDetails = () => {
                         </div>
                         <div className="rounded-2xl bg-slate-50 p-4">
                             <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Assigned Agent</p>
-                            <p className="mt-2 text-sm font-semibold text-slate-900">{ticket.assigned_agent_name || 'Unassigned'}</p>
+                            <p className="mt-2 text-sm font-semibold text-slate-900">{ticket.assigned_agent_name || 'Awaiting automatic routing'}</p>
                         </div>
                         <div className="rounded-2xl bg-slate-50 p-4">
                             <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Department</p>
@@ -268,17 +268,6 @@ const TicketDetails = () => {
                                 <option value="closed">Closed</option>
                             </select>
 
-                            {user?.role === 'admin' && (
-                                <select className="input" defaultValue="" onChange={(event) => handleAssign(event.target.value)}>
-                                    <option value="">Assign to agent</option>
-                                    {meta.agents.map((agent) => (
-                                        <option key={agent.id} value={agent.id}>
-                                            {agent.first_name} {agent.last_name}
-                                        </option>
-                                    ))}
-                                </select>
-                            )}
-
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <button type="button" onClick={handleAccept} className="rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-700">
                                     Accept ticket
@@ -298,12 +287,53 @@ const TicketDetails = () => {
                         <button type="button" onClick={handleUpload} className="rounded-2xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white">
                             Upload file
                         </button>
-                        <div className="space-y-2">
-                            {ticket.attachments?.map((item) => (
-                                <div key={item.id} className="rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-600">
-                                    {item.file_name}
+                        <div className="space-y-3">
+                            {ticket.attachments?.map((item) => {
+                                const attachmentUrl = getAttachmentUrl(item);
+
+                                return (
+                                    <div key={item.id} className="rounded-3xl border border-slate-200 p-4">
+                                        {item.is_image && attachmentUrl ? (
+                                            <a href={attachmentUrl} target="_blank" rel="noreferrer" className="block">
+                                                <img
+                                                    src={attachmentUrl}
+                                                    alt={item.file_name}
+                                                    className="h-48 w-full rounded-2xl border border-slate-200 object-cover"
+                                                />
+                                            </a>
+                                        ) : (
+                                            <div className="rounded-2xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+                                                Preview not available for this file type
+                                            </div>
+                                        )}
+
+                                        <div className="mt-3 flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="text-sm font-semibold text-slate-900">{item.file_name}</p>
+                                                <p className="mt-1 text-xs text-slate-400">
+                                                    Uploaded by {item.first_name} {item.last_name}
+                                                </p>
+                                            </div>
+                                            {attachmentUrl && (
+                                                <a
+                                                    href={attachmentUrl}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="rounded-2xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                                >
+                                                    View
+                                                </a>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+
+                            {!ticket.attachments?.length && (
+                                <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500">
+                                    No attachments uploaded yet.
                                 </div>
-                            ))}
+                            )}
                         </div>
                     </div>
                 </div>

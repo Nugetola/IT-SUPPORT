@@ -1,10 +1,15 @@
-// ============================================================
-// Protected Route Component
-// ============================================================
-
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
+
+const hasAgentToken = () => {
+    return Boolean(
+        localStorage.getItem('agentToken') ||
+        sessionStorage.getItem('agentToken') ||
+        localStorage.getItem('accessToken') ||
+        sessionStorage.getItem('accessToken')
+    );
+};
 
 const ProtectedRoute = ({ children, requiredRole = null }) => {
     const { user, loading } = useAuth();
@@ -17,12 +22,17 @@ const ProtectedRoute = ({ children, requiredRole = null }) => {
         );
     }
 
-    if (!user) {
+    const tokenExists = hasAgentToken();
+
+    if (!tokenExists && !user) {
         return <Navigate to="/login" replace />;
     }
 
-    if (requiredRole && !requiredRole.includes(user.role)) {
-        return <Navigate to="/unauthorized" replace />;
+    if (requiredRole) {
+        const role = user?.role || null;
+        if (!role || !requiredRole.includes(role)) {
+            return <Navigate to="/unauthorized" replace />;
+        }
     }
 
     return children;

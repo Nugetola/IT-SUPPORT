@@ -4,10 +4,23 @@ const { verifyToken } = require('./utils/authUtils');
 let ioInstance;
 const onlineUsers = new Map();
 
+const normalizeOrigin = (origin = '') => origin.trim().replace(/\/+$/, '');
+const defaultOrigins = ['http://localhost:3000', 'http://localhost:3001'];
+const devBackendOrigins = ['http://localhost:5000', 'http://127.0.0.1:5000'];
 const initializeSocket = (server) => {
+    const configuredOrigins = (process.env.CORS_ORIGIN || defaultOrigins.join(','))
+        .split(',')
+        .map((origin) => normalizeOrigin(origin))
+        .filter(Boolean);
+
+    const socketOrigins = configuredOrigins
+        .concat(process.env.NODE_ENV !== 'production' ? devBackendOrigins : [])
+        .map((origin) => normalizeOrigin(origin))
+        .filter(Boolean);
+
     ioInstance = new Server(server, {
         cors: {
-            origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+            origin: socketOrigins,
             credentials: true
         }
     });

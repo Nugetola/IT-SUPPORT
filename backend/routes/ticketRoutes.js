@@ -7,7 +7,9 @@ const router = express.Router();
 const ticketController = require('../controllers/ticketController');
 const { authenticate, isAdmin } = require('../middleware/authMiddleware');
 const { uploadMultiple, handleUploadError } = require('../middleware/uploadMiddleware');
+router.post('/public', uploadMultiple, handleUploadError, ticketController.createPublicTicket);
 
+router.post('/', authenticate, uploadMultiple, handleUploadError, ticketController.createTicket);
 /**
  * @route   POST /api/tickets
  * @desc    Create new ticket

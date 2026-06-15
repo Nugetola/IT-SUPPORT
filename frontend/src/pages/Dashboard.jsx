@@ -39,12 +39,12 @@ const Dashboard = () => {
     return (
         <div className="space-y-8">
             <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-teal-700">Mission Control</p>
+                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-teal-700">One platform. Every issue. Zero downtime.</p>
                 <h1 className="mt-3 text-4xl font-semibold text-slate-900">
-                    Welcome, {user?.firstName || user?.name || 'there'}
+                    Transforming IT challenges into opportunities by connecting users with the right solutions at the right time.
                 </h1>
                 <p className="mt-3 max-w-2xl text-sm text-slate-500">
-                    This dashboard adapts to your role so customers can track progress, agents can work the queue, and admins can monitor the whole platform.
+                    A centralized IT support system designed to streamline issue tracking, accelerate resolution, and deliver exceptional user experiences through smart automation and real-time collaboration.
                 </p>
             </div>
 

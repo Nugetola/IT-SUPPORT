@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import notificationService from '../services/notificationService';
@@ -39,7 +39,7 @@ const NotificationMenu = () => {
     const handleMarkAllAsRead = async () => {
         try {
             await notificationService.markAllAsRead();
-            setNotifications((current) => current.map((item) => ({ ...item, is_read: true })));
+            setNotifications([]);
             setUnreadCount(0);
         } catch (error) {
             // Ignore display-only failure.
@@ -91,11 +91,15 @@ const NotificationMenu = () => {
                                         : 'border-teal-200 bg-teal-50/60'
                                 }`}
                             >
-                                <p className="text-sm font-semibold text-slate-900">{notification.title}</p>
-                                <p className="mt-1 text-sm text-slate-600">{notification.message}</p>
-                                <p className="mt-2 text-xs text-slate-400">
-                                    {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
-                                </p>
+                                <div className="flex items-start justify-between">
+                                    <div className="flex-1">
+                                        <p className="text-sm font-semibold text-slate-900">{notification.title}</p>
+                                        <p className="mt-1 text-sm text-slate-600">{notification.message}</p>
+                                        <p className="mt-2 text-xs text-slate-400">
+                                            {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
                         ))}
                     </div>

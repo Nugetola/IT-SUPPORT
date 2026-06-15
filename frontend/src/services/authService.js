@@ -43,6 +43,11 @@ const authService = {
         return response.data;
     },
 
+    getRegistrationOptions: async () => {
+        const response = await api.get('/auth/register/options');
+        return response.data.data;
+    },
+
     resetPassword: async (token, password, confirmPassword) => {
         const response = await api.post('/auth/reset-password', {
             token,

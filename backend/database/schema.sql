@@ -265,7 +265,7 @@ LEFT JOIN departments d ON t.department_id = d.id;
 CREATE OR REPLACE FUNCTION generate_ticket_number()
 RETURNS VARCHAR AS $$
 BEGIN
-    RETURN 'TK' || TO_CHAR(CURRENT_TIMESTAMP, 'YYYYMMDD') || LPAD(nextval('ticket_seq')::TEXT, 5, '0');
+    RETURN 'TK' || LPAD(nextval('ticket_seq')::TEXT, 2, '0');
 END;
 $$ LANGUAGE plpgsql;
 

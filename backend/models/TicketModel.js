@@ -1,10 +1,11 @@
 const pool = require('../config/database');
 
 class TicketModel {
+    static MAX_TICKET_NUMBER_ATTEMPTS = 50;
+
     static async generateTicketNumber() {
         const result = await pool.query(`
-            SELECT 'TK' || TO_CHAR(CURRENT_TIMESTAMP, 'YYYYMMDD') ||
-                   LPAD(nextval('ticket_seq')::TEXT, 5, '0') AS ticket_number
+            SELECT 'TK' || LPAD(nextval('ticket_seq')::TEXT, 2, '0') AS ticket_number
         `);
 
         return result.rows[0].ticket_number;
@@ -21,8 +22,6 @@ class TicketModel {
             status = 'open'
         } = ticketData;
 
-        const ticketNumber = await this.generateTicketNumber();
-
         const query = `
             INSERT INTO tickets (
                 ticket_number,
@@ -38,18 +37,33 @@ class TicketModel {
             RETURNING id
         `;
 
-        const result = await pool.query(query, [
-            ticketNumber,
-            title,
-            description,
-            categoryId,
-            priority,
-            status,
-            customerId,
-            departmentId || null
-        ]);
+        for (let attempt = 0; attempt < this.MAX_TICKET_NUMBER_ATTEMPTS; attempt += 1) {
+            const ticketNumber = await this.generateTicketNumber();
 
-        return this.findById(result.rows[0].id);
+            try {
+                const result = await pool.query(query, [
+                    ticketNumber,
+                    title,
+                    description,
+                    categoryId,
+                    priority,
+                    status,
+                    customerId,
+                    departmentId || null
+                ]);
+
+                return this.findById(result.rows[0].id);
+            } catch (error) {
+                const isDuplicateTicketNumber = error.code === '23505' &&
+                    error.constraint === 'tickets_ticket_number_key';
+
+                if (!isDuplicateTicketNumber) {
+                    throw error;
+                }
+            }
+        }
+
+        throw new Error('Unable to generate a unique ticket number');
     }
 
     static getTicketSelect() {
@@ -290,6 +304,31 @@ class TicketModel {
 
         const result = await pool.query(query, [agentId, ticketId]);
         return result.rows[0] ? this.findById(result.rows[0].id) : null;
+    }
+
+    static async getAssignmentLoad(agentIds = []) {
+        if (!agentIds.length) {
+            return new Map();
+        }
+
+        const query = `
+            SELECT
+                assigned_agent_id,
+                COUNT(*) AS active_ticket_count
+            FROM tickets
+            WHERE assigned_agent_id = ANY($1::int[])
+              AND status NOT IN ('closed', 'rejected')
+            GROUP BY assigned_agent_id
+        `;
+
+        const result = await pool.query(query, [agentIds]);
+
+        return new Map(
+            result.rows.map((row) => [
+                Number(row.assigned_agent_id),
+                Number(row.active_ticket_count)
+            ])
+        );
     }
 
     static async acceptTicket(ticketId, agentId) {

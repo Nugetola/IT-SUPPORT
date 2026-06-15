@@ -159,7 +159,7 @@ exports.createUser = async (req, res, next) => {
         }
 
         // Check if user exists
-        const existingUser = await UserModel.findByEmail(email);
+        const existingUser = await UserModel.findByEmail(email.toLowerCase(), { includeInactive: true });
         if (existingUser) {
             throw new ConflictError('Email already registered');
         }
@@ -236,7 +236,13 @@ exports.updateUser = async (req, res, next) => {
         }
         if (departmentId !== undefined) updateData.department_id = departmentId;
         if (phone) updateData.phone = phone;
-        if (status) updateData.status = status;
+        if (status) {
+            if (!['active', 'inactive', 'suspended'].includes(status)) {
+                throw new ValidationError('Invalid account status');
+            }
+
+            updateData.status = status;
+        }
 
         const updatedUser = await UserModel.update(userId, updateData);
 

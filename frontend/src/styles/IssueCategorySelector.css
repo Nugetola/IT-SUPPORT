@@ -1,0 +1,176 @@
+.issue-category-field {
+  margin-bottom: 1.5rem;
+}
+
+.issue-category-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6b7280;
+  margin-bottom: 0.25rem;
+}
+
+.issue-category-label .required {
+  color: #ef4444;
+}
+
+.issue-category-hint {
+  font-size: 0.85rem;
+  color: #6b7280;
+  margin: 0 0 0.75rem;
+}
+
+.issue-category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .issue-category-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.issue-category-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.issue-category-card:hover {
+  border-color: #c7c9cf;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.issue-category-card.is-expanded,
+.issue-category-card.is-active {
+  border-color: var(--accent, #4f46e5);
+  background: var(--accent-bg, #f5f5ff);
+}
+
+.issue-category-icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.issue-category-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.issue-category-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #1f2937;
+}
+
+.issue-category-desc {
+  font-size: 0.8rem;
+  color: #9ca3af;
+}
+
+.issue-category-chevron {
+  flex-shrink: 0;
+  color: #9ca3af;
+  display: flex;
+  align-items: center;
+}
+
+/* Color themes */
+.issue-category-card--blue {
+  --accent: #3b82f6;
+  --accent-bg: #eff6ff;
+}
+.issue-category-icon--blue {
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.issue-category-card--green {
+  --accent: #22c55e;
+  --accent-bg: #f0fdf4;
+}
+.issue-category-icon--green {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.issue-category-card--purple {
+  --accent: #8b5cf6;
+  --accent-bg: #f5f3ff;
+}
+.issue-category-icon--purple {
+  background: #ede9fe;
+  color: #7c3aed;
+}
+
+.issue-category-card--orange {
+  --accent: #f59e0b;
+  --accent-bg: #fffbeb;
+}
+.issue-category-icon--orange {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+/* Expanded issue type panel */
+.issue-type-panel {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.6rem;
+  border: 1px solid #e5e7eb;
+  border-top: none;
+  border-radius: 0 0 10px 10px;
+  background: #fafafa;
+}
+
+.issue-type-option {
+  text-align: left;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.85rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #374151;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.issue-type-option:hover {
+  border-color: #c7c9cf;
+}
+
+.issue-type-option.is-selected {
+  border-color: #4f46e5;
+  background: #eef2ff;
+  color: #4338ca;
+  font-weight: 500;
+}
+
+.issue-category-selected {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: #374151;
+}
+

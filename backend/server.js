@@ -35,15 +35,27 @@ const server = http.createServer(app);
 app.use(helmet());
 
 // CORS configuration
-const allowedOrigins = (process.env.CORS_ORIGIN ||
-    'http://localhost:3000,http://localhost:3001')
+const normalizeOrigin = (origin = '') => origin.trim().replace(/\/+$/, '');
+const defaultOrigins = ['http://localhost:3000', 'http://localhost:3001'];
+const devBackendOrigins = ['http://localhost:5000', 'http://127.0.0.1:5000'];
+const configuredOrigins = (process.env.CORS_ORIGIN || defaultOrigins.join(','))
     .split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => normalizeOrigin(origin))
+    .filter(Boolean);
+
+const allowedOrigins = configuredOrigins
+    .concat(process.env.NODE_ENV !== 'production' ? devBackendOrigins : [])
+    .map((origin) => normalizeOrigin(origin))
     .filter(Boolean);
 
 const corsOptions = {
     origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin) {
+            return callback(null, true);
+        }
+
+        const normalizedOrigin = normalizeOrigin(origin);
+        if (allowedOrigins.includes(normalizedOrigin)) {
             return callback(null, true);
         }
 

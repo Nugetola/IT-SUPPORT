@@ -51,11 +51,18 @@ class UserModel {
     /**
      * Find user by email
      */
-    static async findByEmail(email) {
-        const query = `
+    static async findByEmail(email, options = {}) {
+        const { includeInactive = false } = options;
+
+        let query = `
             SELECT * FROM users 
-            WHERE email = $1 AND status = 'active'
+            WHERE email = $1
         `;
+
+        if (!includeInactive) {
+            query += " AND status = 'active'";
+        }
+
         const result = await pool.query(query, [email]);
         return result.rows[0] || null;
     }
@@ -248,7 +255,7 @@ class UserModel {
     static async delete(id) {
         const query = `
             UPDATE users 
-            SET status = 'inactive', updated_at = CURRENT_TIMESTAMP
+            SET status = 'suspended', updated_at = CURRENT_TIMESTAMP
             WHERE id = $1
             RETURNING id
         `;

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Menu, LogOut, User } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Menu, LogOut, User } from 'lucide-react';
 import useAuth from '../hooks/useAuth';
 import NotificationMenu from './NotificationMenu';
 import { disconnectSocket } from '../services/socket';
 
 const Navbar = ({ toggleSidebar }) => {
+    const navigate = useNavigate();
     const { user, logout } = useAuth();
     const [dropdownOpen, setDropdownOpen] = useState(false);
 
@@ -15,10 +16,25 @@ const Navbar = ({ toggleSidebar }) => {
         window.location.href = '/login';
     };
 
+    const handleBack = () => {
+        if (window.history.length > 1) {
+            navigate(-1);
+        } else {
+            navigate('/dashboard');
+        }
+    };
+
     return (
         <nav className="border-b border-white/60 bg-[#fffdf7]/90 shadow-sm backdrop-blur">
             <div className="flex items-center justify-between px-6 py-4">
                 <div className="flex items-center gap-4">
+                    <button
+                        onClick={handleBack}
+                        className="rounded-2xl p-2 hover:bg-slate-100"
+                        title="Go back"
+                    >
+                        <ArrowLeft size={24} />
+                    </button>
                     <button
                         onClick={toggleSidebar}
                         className="rounded-2xl p-2 hover:bg-slate-100 md:hidden"

@@ -15,6 +15,13 @@ const { authenticate } = require('../middleware/authMiddleware');
 router.post('/register', authController.register);
 
 /**
+ * @route   GET /api/auth/register/options
+ * @desc    Get public registration options
+ * @access  Public
+ */
+router.get('/register/options', authController.getRegistrationOptions);
+
+/**
  * @route   POST /api/auth/login
  * @desc    Login user
  * @access  Public

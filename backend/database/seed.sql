@@ -25,7 +25,70 @@ VALUES
     (3, 'Claims', 'Claims Processing Department', 'CLM', 'active'),
     (4, 'Underwriting', 'Underwriting Department', 'UWR', 'active'),
     (5, 'Sales', 'Sales and Marketing Department', 'SAL', 'active'),
-    (6, 'IT Support', 'Information Technology Department', 'IT', 'active');
+    (6, 'IT Support', 'Information Technology Department', 'IT', 'active'),
+    (7, 'ABDISA AGA BRANCH', 'ABDISA AGA customer branch', 'BR001', 'active'),
+    (8, 'AFRICA GODANA BRANCH', 'AFRICA GODANA customer branch', 'BR002', 'active'),
+    (9, 'BIRBIRSA BRANCH', 'BIRBIRSA customer branch', 'BR003', 'active'),
+    (10, 'BOLE BRANCH', 'BOLE customer branch', 'BR004', 'active'),
+    (11, 'BULBULA BRANCH', 'BULBULA customer branch', 'BR005', 'active'),
+    (12, 'CHAFFE BRANCH', 'CHAFFE customer branch', 'BR006', 'active'),
+    (13, 'CHALCHALI', 'CHALCHALI customer branch', 'BR007', 'active'),
+    (14, 'DOKA BORA BRANCH', 'DOKA BORA customer branch', 'BR008', 'active'),
+    (15, 'DOLLO BIDDENA BRANCH', 'DOLLO BIDDENA customer branch', 'BR009', 'active'),
+    (16, 'EJERSA BRANCH', 'EJERSA customer branch', 'BR010', 'active'),
+    (17, 'FIGA BRANCH', 'FIGA customer branch', 'BR011', 'active'),
+    (18, 'FINFINNE BRANCH', 'FINFINNE customer branch', 'BR012', 'active'),
+    (19, 'GENERAL TADESSE BIRU BRANCH', 'GENERAL TADESSE BIRU customer branch', 'BR013', 'active'),
+    (20, 'GERJI BRANCH', 'GERJI customer branch', 'BR014', 'active'),
+    (21, 'GOFA BRANCH', 'GOFA customer branch', 'BR015', 'active'),
+    (22, 'GOFA GEBRIEL BRANCH', 'GOFA GEBRIEL customer branch', 'BR016', 'active'),
+    (23, 'GULELLE BRANCH', 'GULELLE customer branch', 'BR017', 'active'),
+    (24, 'HEAD OFFICE BRANCH', 'HEAD OFFICE customer branch', 'BR018', 'active'),
+    (25, 'JAMO BRANCH', 'JAMO customer branch', 'BR019', 'active'),
+    (26, 'KALITY BRANCH', 'KALITY customer branch', 'BR020', 'active'),
+    (27, 'KERSA BRANCH', 'KERSA customer branch', 'BR021', 'active'),
+    (28, 'KOLFE BRANCH', 'KOLFE customer branch', 'BR022', 'active'),
+    (29, 'KOTOBE BRANCH', 'KOTOBE customer branch', 'BR023', 'active'),
+    (30, 'LEBU BRANCH', 'LEBU customer branch', 'BR024', 'active'),
+    (31, 'LEMI KURA BRANCH', 'LEMI KURA customer branch', 'BR025', 'active'),
+    (32, 'MERKATO BRANCH', 'MERKATO customer branch', 'BR026', 'active'),
+    (33, 'MUDA BRANCH', 'MUDA customer branch', 'BR027', 'active'),
+    (34, 'SARIS BRANCH', 'SARIS customer branch', 'BR028', 'active'),
+    (35, 'TULLU METI BRANCH', 'TULLU METI customer branch', 'BR029', 'active'),
+    (36, 'WADESSA BRANCH', 'WADESSA customer branch', 'BR030', 'active'),
+    (37, 'ADAMA BRANCH', 'ADAMA customer branch', 'BR031', 'active'),
+    (38, 'AMBO BRANCH', 'AMBO customer branch', 'BR032', 'active'),
+    (39, 'ASSELA BRANCH', 'ASSELA customer branch', 'BR033', 'active'),
+    (40, 'ASSOSA BRANCH', 'ASSOSA customer branch', 'BR034', 'active'),
+    (41, 'BAHIR DAR BRANCH', 'BAHIR DAR customer branch', 'BR035', 'active'),
+    (42, 'BALE ROBE BRANCH', 'BALE ROBE customer branch', 'BR036', 'active'),
+    (43, 'BISHOFTU BRANCH', 'BISHOFTU customer branch', 'BR037', 'active'),
+    (44, 'BULE HORA BRANCH', 'BULE HORA customer branch', 'BR038', 'active'),
+    (45, 'BURAYU BRANCH', 'BURAYU customer branch', 'BR039', 'active'),
+    (46, 'DESSIE BRANCH', 'DESSIE customer branch', 'BR040', 'active'),
+    (47, 'DIRE DAWA BRANCH', 'DIRE DAWA customer branch', 'BR041', 'active'),
+    (48, 'DODOLA BRANCH', 'DODOLA customer branch', 'BR042', 'active'),
+    (49, 'FURI BRANCH', 'FURI customer branch', 'BR043', 'active'),
+    (50, 'GAFARSA BRANCH', 'GAFARSA customer branch', 'BR044', 'active'),
+    (51, 'GAMBELLA BRANCH', 'GAMBELLA customer branch', 'BR045', 'active'),
+    (52, 'GELAN BRANCH', 'GELAN customer branch', 'BR046', 'active'),
+    (53, 'GIMBI BRANCH', 'GIMBI customer branch', 'BR047', 'active'),
+    (54, 'HARAR BRANCH', 'HARAR customer branch', 'BR048', 'active'),
+    (55, 'HAWASSA BRANCH', 'HAWASSA customer branch', 'BR049', 'active'),
+    (56, 'HOLETA BRANCH', 'HOLETA customer branch', 'BR050', 'active'),
+    (57, 'JIGJIGA BRANCH', 'JIGJIGA customer branch', 'BR051', 'active'),
+    (58, 'JIMMA BRANCH', 'JIMMA customer branch', 'BR052', 'active'),
+    (59, 'LEGATAFO BRANCH', 'LEGATAFO customer branch', 'BR053', 'active'),
+    (60, 'MEKELE BRANCH', 'MEKELE customer branch', 'BR054', 'active'),
+    (61, 'MEKI BRANCH', 'MEKI customer branch', 'BR055', 'active'),
+    (62, 'METTU BRANCH', 'METTU customer branch', 'BR056', 'active'),
+    (63, 'MOJO BRANCH', 'MOJO customer branch', 'BR057', 'active'),
+    (64, 'NEKEMTE BRANCH', 'NEKEMTE customer branch', 'BR058', 'active'),
+    (65, 'SEBETA BRANCH', 'SEBETA customer branch', 'BR059', 'active'),
+    (66, 'SELALE BRANCH', 'SELALE customer branch', 'BR060', 'active'),
+    (67, 'SHASHEMENE BRANCH', 'SHASHEMENE customer branch', 'BR061', 'active'),
+    (68, 'WOLISO BRANCH', 'WOLISO customer branch', 'BR062', 'active'),
+    (69, 'HEAD OFFICE', 'HEAD OFFICE customer branch', 'BR063', 'active');
 
 -- ============================================================
 -- INSERT CATEGORIES
@@ -76,7 +139,7 @@ INSERT INTO tickets (
 VALUES
     (
         1,
-        'TK20260516001',
+        'TK01',
         'Cannot access email',
         'I cannot log in to my company email account and keep getting an authentication error.',
         5,
@@ -90,7 +153,7 @@ VALUES
     ),
     (
         2,
-        'TK20260516002',
+        'TK02',
         'Printer not working',
         'The HP printer on the third floor is not responding to print commands.',
         7,
@@ -104,7 +167,7 @@ VALUES
     ),
     (
         3,
-        'TK20260516003',
+        'TK03',
         'VPN connection failed',
         'I cannot connect to the company VPN from home and need access for remote work.',
         6,
@@ -118,7 +181,7 @@ VALUES
     ),
     (
         4,
-        'TK20260516004',
+        'TK04',
         'Application crashed on startup',
         'The claims processing application closes immediately after launch.',
         1,
@@ -132,7 +195,7 @@ VALUES
     ),
     (
         5,
-        'TK20260516005',
+        'TK05',
         'Internet is very slow',
         'Internet connectivity is slow enough to block normal work in the sales office.',
         3,
@@ -146,7 +209,7 @@ VALUES
     ),
     (
         6,
-        'TK20260516006',
+        'TK06',
         'Office license expired',
         'The Microsoft Office license appears to be expired and needs renewal.',
         1,
@@ -176,11 +239,11 @@ VALUES
 -- ============================================================
 INSERT INTO notifications (id, user_id, ticket_id, title, message, notification_type, is_read, created_at)
 VALUES
-    (1, 5, 1, 'Ticket Created', 'Your support ticket TK20260516001 has been created.', 'ticket_created', TRUE, CURRENT_TIMESTAMP - INTERVAL '2 hours'),
-    (2, 2, 1, 'New Ticket Assigned', 'Ticket TK20260516001 is waiting in your queue.', 'ticket_assigned', FALSE, CURRENT_TIMESTAMP - INTERVAL '90 minutes'),
-    (3, 6, 2, 'Ticket Updated', 'Your ticket TK20260516002 status has been updated to In Progress.', 'status_updated', TRUE, CURRENT_TIMESTAMP - INTERVAL '5 hours'),
-    (4, 7, 3, 'Ticket Status Change', 'Your ticket TK20260516003 is now Pending.', 'status_updated', FALSE, CURRENT_TIMESTAMP - INTERVAL '10 hours'),
-    (5, 8, 4, 'Comment Added', 'A support agent has added a reply to your ticket TK20260516004.', 'comment_added', TRUE, CURRENT_TIMESTAMP - INTERVAL '1 day');
+    (1, 5, 1, 'Ticket Created', 'Your support ticket TK01 has been created.', 'ticket_created', TRUE, CURRENT_TIMESTAMP - INTERVAL '2 hours'),
+    (2, 2, 1, 'New Ticket Assigned', 'Ticket TK01 is waiting in your queue.', 'ticket_assigned', FALSE, CURRENT_TIMESTAMP - INTERVAL '90 minutes'),
+    (3, 6, 2, 'Ticket Updated', 'Your ticket TK02 status has been updated to In Progress.', 'status_updated', TRUE, CURRENT_TIMESTAMP - INTERVAL '5 hours'),
+    (4, 7, 3, 'Ticket Status Change', 'Your ticket TK03 is now Pending.', 'status_updated', FALSE, CURRENT_TIMESTAMP - INTERVAL '10 hours'),
+    (5, 8, 4, 'Comment Added', 'A support agent has added a reply to your ticket TK04.', 'comment_added', TRUE, CURRENT_TIMESTAMP - INTERVAL '1 day');
 
 -- ============================================================
 -- RESET SEQUENCES
@@ -192,7 +255,7 @@ SELECT setval('users_id_seq', (SELECT MAX(id) FROM users));
 SELECT setval('tickets_id_seq', (SELECT MAX(id) FROM tickets));
 SELECT setval('comments_id_seq', (SELECT MAX(id) FROM comments));
 SELECT setval('notifications_id_seq', (SELECT MAX(id) FROM notifications));
-SELECT setval('ticket_seq', 100);
+SELECT setval('ticket_seq', (SELECT MAX(id) FROM tickets));
 
 -- ============================================================
 -- END OF SEED DATA

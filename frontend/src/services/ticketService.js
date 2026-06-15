@@ -9,7 +9,27 @@ const ticketService = {
      * Create new ticket
      */
     createTicket: async (ticketData) => {
-        const response = await api.post('/tickets', ticketData);
+        const formData = new FormData();
+
+        Object.entries(ticketData).forEach(([key, value]) => {
+            if (key === 'files') {
+                return;
+            }
+
+            if (value !== undefined && value !== null && value !== '') {
+                formData.append(key, value);
+            }
+        });
+
+        (ticketData.files || []).forEach((file) => {
+            formData.append('files', file);
+        });
+
+        const response = await api.post('/tickets', formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data'
+            }
+        });
         return response.data;
     },
 
